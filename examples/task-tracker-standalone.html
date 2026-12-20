@@ -363,9 +363,11 @@
 
   <script type="module">
     // =========================================================================
-    // Baro.js v1.0.0 — Direct DOM core in 5 functions (pure ESM, WeakMap lifecycle)
-    // Public API (5): el (+ el.svg), abortOf, onRemove, remove, list
+    // Baro.js v1.0.0 — Direct DOM core in 6 functions (pure ESM, WeakMap lifecycle)
+    // Public API (6): el (+ el.svg), abortOf, onRemove, remove, clear, list
     // =========================================================================
+
+    const VERSION = '1.0.0';
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const metaMap = new WeakMap();
@@ -411,17 +413,17 @@
       parent.append(child instanceof Node ? child : document.createTextNode(String(child)));
     }
 
-    function createEl(element, spec, children) {
+    function createEl(element, attrs, children) {
       let hasPendingValue = false;
       let pendingValue = '';
 
-      if (spec && typeof spec === 'object') {
-        for (const [key, val] of Object.entries(spec)) {
+      if (attrs && typeof attrs === 'object') {
+        for (const [key, val] of Object.entries(attrs)) {
           if (val === undefined || val === null) continue;
           const lower = key.toLowerCase();
 
           if (BLOCKED_KEYS.has(lower) || (INLINE_EVENT_RE.test(lower) && lower in element)) {
-            console.warn(`[baro] blocked unsafe attribute/handler "${key}" (use event: { ... } or text children)`);
+            console.warn(lower === 'srcdoc' ? `[baro] blocked unsafe attribute "${key}"` : `[baro] blocked unsafe attribute/handler "${key}" (use event: { ... } or text children)`);
             continue;
           }
 
@@ -482,12 +484,12 @@
       return element;
     }
 
-    function el(tag, spec, ...children) {
-      return createEl(document.createElement(tag), spec, children);
+    function el(tag, attrs, ...children) {
+      return createEl(document.createElement(tag), attrs, children);
     }
 
-    el.svg = function svg(tag, spec, ...children) {
-      return createEl(document.createElementNS(SVG_NS, tag), spec, children);
+    el.svg = function svg(tag, attrs, ...children) {
+      return createEl(document.createElementNS(SVG_NS, tag), attrs, children);
     };
 
     function abortOf(element) {
@@ -537,6 +539,24 @@
         teardownOne(targets[i]);
       }
       root.remove();
+    }
+
+    function clear(container, ...children) {
+      if (!container || container.nodeType !== 1) return container;
+      for (const child of [...container.childNodes]) {
+        if (child.nodeType === 1) {
+          remove(child);
+        } else if (child.parentNode === container) {
+          child.remove();
+        }
+      }
+      const meta = metaMap.get(container);
+      if (meta) {
+        meta.emptyEl = null;
+        if (meta.listMap) meta.listMap.clear();
+      }
+      for (const child of children) appendChild(container, child);
+      return container;
     }
 
     function computeLisIndices(seq) {
@@ -662,13 +682,14 @@
           itemEl = undefined;
         }
 
+        const index = nextElements.length;
         if (itemEl) {
           const itemUpdate = metaMap.get(itemEl)?.itemUpdate;
           if (itemUpdate) {
-            try { itemUpdate(item); } catch (err) { console.error('[baro] list update error:', err); }
+            try { itemUpdate(item, index); } catch (err) { console.error('[baro] list update error:', err); }
           }
         } else {
-          const created = create(item);
+          const created = create(item, index);
           if (!(created instanceof Element) && !(created?.el instanceof Element)) {
             throw new TypeError('[baro] list "create" must return an Element or { el: Element, update? }');
           }
@@ -698,6 +719,7 @@
 
       placeByLis(container, nextElements);
     }
+
 
     // =========================================================================
     // Demo Application: Task Tracker + Async Search + Lifecycle Monitor
@@ -1033,7 +1055,7 @@
         el('header', { class: 'hero' },
           el('div', {},
             el('h1', {}, 'Baro.js v1.0.0 데모'),
-            el('p', {}, '빌드·프록시·반응형 없이 5개 API(el, abortOf, onRemove, remove, list)만으로 구동되는 화면입니다.'),
+            el('p', {}, '빌드·프록시·반응형 없이 6개 API(el, abortOf, onRemove, remove, clear, list)만으로 구동되는 화면입니다.'),
             el('div', { class: 'badges' },
               el('span', { class: 'badge' }, 'No-Build'),
               el('span', { class: 'badge' }, 'No-Proxy'),
