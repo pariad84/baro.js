@@ -51,16 +51,19 @@ export function onRemove(element: Element, fn: () => void): void;
 
 export function remove(root: Element | null | undefined): void;
 
+export function clear<E extends Element>(container: E, ...children: ChildInput[]): E;
+export function clear(container: Element | null | undefined, ...children: ChildInput[]): Element | null | undefined;
+
 export type ListCreated<T> =
   | Element
   | {
       el: Element;
-      update?: (item: T) => void;
+      update?: (item: T, index: number) => void;
     };
 
 export interface ListOptions<T> {
   key: keyof T | ((item: T) => unknown);
-  create: (item: T) => ListCreated<T>;
+  create: (item: T, index: number) => ListCreated<T>;
   empty?: string | number | (() => Element) | null | false;
 }
 

@@ -1,6 +1,6 @@
 // =========================================================================
-// Baro.js v1.0.0 — Direct DOM core in 5 functions (pure ESM, WeakMap lifecycle)
-// Public API (5): el (+ el.svg), abortOf, onRemove, remove, list
+// Baro.js v1.0.0 — Direct DOM core in 6 functions (pure ESM, WeakMap lifecycle)
+// Public API (6): el (+ el.svg), abortOf, onRemove, remove, clear, list
 // =========================================================================
 
 export const VERSION = '1.0.0';
@@ -177,6 +177,24 @@ export function remove(root) {
   root.remove();
 }
 
+export function clear(container, ...children) {
+  if (!container || container.nodeType !== 1) return container;
+  for (const child of [...container.childNodes]) {
+    if (child.nodeType === 1) {
+      remove(child);
+    } else if (child.parentNode === container) {
+      child.remove();
+    }
+  }
+  const meta = metaMap.get(container);
+  if (meta) {
+    meta.emptyEl = null;
+    if (meta.listMap) meta.listMap.clear();
+  }
+  for (const child of children) appendChild(container, child);
+  return container;
+}
+
 function computeLisIndices(seq) {
   const n = seq.length;
   const tails = [];
@@ -300,13 +318,14 @@ export function list(container, items, { key, create, empty }) {
       itemEl = undefined;
     }
 
+    const index = nextElements.length;
     if (itemEl) {
       const itemUpdate = metaMap.get(itemEl)?.itemUpdate;
       if (itemUpdate) {
-        try { itemUpdate(item); } catch (err) { console.error('[baro] list update error:', err); }
+        try { itemUpdate(item, index); } catch (err) { console.error('[baro] list update error:', err); }
       }
     } else {
-      const created = create(item);
+      const created = create(item, index);
       if (!(created instanceof Element) && !(created?.el instanceof Element)) {
         throw new TypeError('[baro] list "create" must return an Element or { el: Element, update? }');
       }

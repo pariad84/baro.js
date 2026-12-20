@@ -1,17 +1,18 @@
 # Baro.js v1.0.0
 
-Direct DOM core in 5 functions — pure ESM, `WeakMap` lifecycle, zero magic.
+Direct DOM core in 6 functions — pure ESM, `WeakMap` lifecycle, zero magic.
 
-## Core API (5 Functions)
+## Core API (6 Functions)
 
 ```js
-import { el, abortOf, onRemove, remove, list } from './baro.js';
+import { el, abortOf, onRemove, remove, clear, list } from './baro.js';
 ```
 
 - **`el(tag, attrs?, ...children)` / `el.svg(...)`**: Create real HTML or SVG elements with `class`, `style` (including `--css-vars`), `dataset`, and `event` listeners automatically tied to the element's `AbortSignal`.
 - **`abortOf(element)`**: Get an `AbortSignal` tied to `element`'s lifecycle (automatically aborted on `remove()`).
 - **`onRemove(element, fn)`**: Register cleanup callbacks executed in child-to-parent order on `remove()`.
 - **`remove(root)`**: Tear down `root` and all managed descendants with error isolation and remove `root` from the DOM.
+- **`clear(container, ...children)`**: Safely tear down and remove all children while keeping `container` alive, optionally appending replacement children.
 - **`list(container, items, { key, create, empty? })`**: Keyed imperative list synchronization with DOM reuse (`{ el, update }`), LIS minimal moves, and automatic cleanup of removed/orphaned rows.
 
 ## Directory Structure

@@ -1,8 +1,8 @@
 # Baro.js v1.0.0 — AI & Developer Specification
 
-Direct DOM core in 5 functions — pure ESM, `WeakMap` lifecycle, zero magic (no build, no `Proxy`, imperative, non-reactive).
+Direct DOM core in 6 functions — pure ESM, `WeakMap` lifecycle, zero magic (no build, no `Proxy`, imperative, non-reactive).
 
-## Public API (5 functions + `VERSION` in `baro.js`)
+## Public API (6 functions + `VERSION` in `baro.js`)
 
 1. `el(tag, attrs?, ...children) -> HTMLElement` & `el.svg(tag, attrs?, ...children) -> SVGElement`
    - `el()` creates an HTML element; `el.svg()` creates an SVG-namespace element (`createElementNS`). `attrs` may be omitted or `null`.
@@ -24,12 +24,15 @@ Direct DOM core in 5 functions — pure ESM, `WeakMap` lifecycle, zero magic (no
 4. `remove(root)`
    - **Element-only scope:** `root` must be an `Element` (not `DocumentFragment` or ShadowRoot).
    - Marks `root` and its element subtree as removed, tears down managed descendants in child-to-parent order (aborts signals, runs cleanups with `try/catch` isolation), and removes `root`.
-5. `list(container, items, { key, create, empty? })`
+5. `clear(container, ...children) -> container`
+   - Safely tears down and removes all child nodes inside `container` (calling `remove()` on child `Element`s and removing text/comment nodes) while keeping `container` and its own lifecycle intact.
+   - Resets any `list()` state on `container`, optionally appends replacement `...children` (same flattening/skip rules as `el()`), and returns `container`.
+6. `list(container, items, { key, create, empty? })`
    - **Exclusive container rule:** `list` owns all children inside `container`; do not mix static sibling nodes in the same container. String/number `empty` values default to `<li>` inside `<ul>`/`<ol>` and `<div>` otherwise, and update in place when changed.
    - Imperatively syncs `items` into `container` by raw `key` value (`Map` preserves key types such as `1` vs `'1'`).
    - Reorders existing rows using prefix/suffix skip + Longest Increasing Subsequence (LIS) for minimal `insertBefore` DOM moves.
    - Duplicate keys in `items` are warned and skipped.
-   - `create(item)` must return an `Element` or `{ el: Element, update?(nextItem) }` (invalid returns throw `TypeError`).
+   - `create(item, index)` must return an `Element` or `{ el: Element, update?(nextItem, index) }` (invalid returns throw `TypeError`). `index` is the 0-based rendered position.
    - Errors thrown inside `update(item)` are caught and logged so remaining rows continue syncing.
    - Detached orphan rows (`parentNode === null`) are automatically removed and recreated cleanly on the next sync; intentionally reparented rows are evicted without destroying them.
 

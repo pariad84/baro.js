@@ -107,7 +107,7 @@ globalThis.document = {
   createTextNode: (txt) => new FakeText(txt),
 };
 
-const { VERSION, el, abortOf, onRemove, remove, list } = await import('../baro.js');
+const { VERSION, el, abortOf, onRemove, remove, clear, list } = await import('../baro.js');
 
 test('VERSION is 1.0.0', () => {
   assert.equal(VERSION, '1.0.0');
@@ -324,4 +324,52 @@ test('el() converts boolean capture option [handler, true] to { capture: true, s
   assert.equal(recorded[1].type, 'keydown');
   assert.equal(recorded[1].opts.passive, true);
   assert.ok(recorded[1].opts.signal instanceof AbortSignal);
+});
+
+test('clear() tears down children safely while keeping container alive and optionally mounts new children', () => {
+  const container = el('div');
+  const containerSig = abortOf(container);
+  let childCleaned = false;
+  let grandCleaned = false;
+
+  const grand = el('span', {}, 'nested');
+  const child = el('div', {}, grand);
+  onRemove(child, () => { childCleaned = true; });
+  onRemove(grand, () => { grandCleaned = true; });
+  container.append(child, document.createTextNode('loose text'));
+
+  const ret = clear(container, el('p', {}, 'next'), [null, false, ' tail']);
+  assert.equal(ret, container);
+  assert.equal(containerSig.aborted, false);
+  assert.equal(childCleaned, true);
+  assert.equal(grandCleaned, true);
+  assert.equal(container.children.length, 1);
+  assert.equal(container.textContent, 'next tail');
+
+  // clear() after list() resets list state cleanly
+  const ul = el('ul');
+  list(ul, [{ id: 1 }], { key: 'id', create: (x) => el('li', {}, x.id) });
+  clear(ul);
+  assert.equal(ul.childNodes.length, 0);
+  list(ul, [{ id: 1 }], { key: 'id', create: (x) => el('li', {}, `new-${x.id}`) });
+  assert.equal(ul.children[0].textContent, 'new-1');
+});
+
+test('list() passes 0-based rendered index to create(item, index) and update(item, index)', () => {
+  const ul = el('ul');
+  const create = (item, index) => {
+    const li = el('li', {}, `${index}:${item.name}`);
+    return {
+      el: li,
+      update: (next, nextIndex) => { li.textContent = `${nextIndex}:${next.name}`; },
+    };
+  };
+
+  // Includes duplicate key to confirm index reflects rendered position (0, 1)
+  list(ul, [{ id: 'a', name: 'A' }, { id: 'a', name: 'DUP' }, { id: 'b', name: 'B' }], { key: 'id', create });
+  assert.deepEqual(ul.children.map((c) => c.textContent), ['0:A', '1:B']);
+
+  // Reorder and verify update receives new indices
+  list(ul, [{ id: 'b', name: 'B' }, { id: 'a', name: 'A' }], { key: 'id', create });
+  assert.deepEqual(ul.children.map((c) => c.textContent), ['0:B', '1:A']);
 });
