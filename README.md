@@ -59,7 +59,7 @@ baro.js-1.0.0/
 ├── baro.min.js                     # Minified ESM module (~5.3 KB / ~2.4 KB gzip)
 ├── baro.d.ts                       # TypeScript definitions
 ├── package.json                    # ESM package metadata & test scripts
-├── SPEC.md                         # Concise 1-page spec for AI & developers
+├── llms.txt                        # Self-contained 1-page spec & CDN import for AI & developers
 ├── README.md
 ├── LICENSE
 ├── test/

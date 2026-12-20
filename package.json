@@ -1,7 +1,7 @@
 {
   "name": "baro-js",
   "version": "1.0.0",
-  "description": "Direct DOM core in 6 functions — pure ESM, WeakMap lifecycle, zero magic.",
+  "description": "Direct DOM core in 6 functions \u2014 pure ESM, WeakMap lifecycle, zero magic.",
   "type": "module",
   "main": "./baro.js",
   "types": "./baro.d.ts",
@@ -19,7 +19,7 @@
     "baro.js",
     "baro.min.js",
     "baro.d.ts",
-    "SPEC.md",
+    "llms.txt",
     "README.md",
     "LICENSE"
   ],

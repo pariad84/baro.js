@@ -1,6 +1,12 @@
 # Baro.js v1.0.0 — AI & Developer Specification
 
-Direct DOM core in 6 functions — pure ESM, `WeakMap` lifecycle, zero magic (no build, no `Proxy`, imperative, non-reactive).
+> Direct DOM core in 6 functions — pure ESM, `WeakMap` lifecycle, zero magic (no build, no `Proxy`, imperative, non-reactive).
+
+## CDN Import (ESM)
+
+```js
+import { VERSION, el, list, onRemove, abortOf, remove, clear } from "https://cdn.jsdelivr.net/gh/pariad84/baro.js@v1.0.0/baro.min.js";
+```
 
 ## Public API (6 functions + `VERSION` in `baro.js`)
 
