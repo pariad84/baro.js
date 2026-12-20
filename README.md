@@ -2,6 +2,42 @@
 
 Direct DOM core in 6 functions — pure ESM, `WeakMap` lifecycle, zero magic.
 
+## CDN (jsDelivr — Zero-Build ESM)
+
+Use directly in any modern browser with no build step:
+
+```html
+<script type="module">
+  import { el, abortOf, onRemove, remove, clear, list } from 'https://cdn.jsdelivr.net/gh/pariad84/baro.js@v1.0.0/baro.min.js';
+
+  const app = document.getElementById('app');
+  clear(app, el('h1', { class: 'title' }, 'Hello Baro.js!'));
+</script>
+```
+
+Or map it cleanly via `<script type="importmap">` for multi-file apps:
+
+```html
+<script type="importmap">
+{
+  "imports": {
+    "baro": "https://cdn.jsdelivr.net/gh/pariad84/baro.js@v1.0.0/baro.min.js"
+  }
+}
+</script>
+<script type="module">
+  import { el, clear } from 'baro';
+  clear(document.body, el('p', null, 'Ready.'));
+</script>
+```
+
+| File | URL (Pinned `v1.0.0`) | Size |
+| --- | --- | --- |
+| Minified ESM | `https://cdn.jsdelivr.net/gh/pariad84/baro.js@v1.0.0/baro.min.js` | ~5.3 KB (~2.4 KB gzip) |
+| Readable ESM | `https://cdn.jsdelivr.net/gh/pariad84/baro.js@v1.0.0/baro.js` | ~10.7 KB (~3.3 KB gzip) |
+
+> **Version pinning:** Use `@v1.0.0` (exact) or `@1` (latest `1.x`) in production so breaking changes never affect live pages.
+
 ## Core API (6 Functions)
 
 ```js
@@ -19,9 +55,10 @@ import { el, abortOf, onRemove, remove, clear, list } from './baro.js';
 
 ```text
 baro.js-1.0.0/
-├── baro.js                         # Core ESM module (~10 KB unminified)
+├── baro.js                         # Core ESM module (~10.7 KB unminified)
+├── baro.min.js                     # Minified ESM module (~5.3 KB / ~2.4 KB gzip)
 ├── baro.d.ts                       # TypeScript definitions
-├── package.json                    # ESM package metadata & test script
+├── package.json                    # ESM package metadata & test scripts
 ├── SPEC.md                         # Concise 1-page spec for AI & developers
 ├── README.md
 ├── LICENSE
@@ -38,5 +75,6 @@ baro.js-1.0.0/
 Requires Node.js 18+ (zero external dependencies):
 
 ```bash
-npm test
+npm test       # test baro.js
+npm run test:min # test baro.min.js
 ```

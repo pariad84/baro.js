@@ -1,7 +1,7 @@
 {
   "name": "baro-js",
   "version": "1.0.0",
-  "description": "Direct DOM core in 6 functions \u2014 pure ESM, WeakMap lifecycle, zero magic.",
+  "description": "Direct DOM core in 6 functions — pure ESM, WeakMap lifecycle, zero magic.",
   "type": "module",
   "main": "./baro.js",
   "types": "./baro.d.ts",
@@ -9,18 +9,30 @@
     ".": {
       "types": "./baro.d.ts",
       "import": "./baro.js"
+    },
+    "./min": {
+      "types": "./baro.d.ts",
+      "import": "./baro.min.js"
     }
   },
   "files": [
     "baro.js",
+    "baro.min.js",
     "baro.d.ts",
     "SPEC.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/baro.test.mjs"
+    "test": "node --test test/baro.test.mjs",
+    "test:min": "BARO_ENTRY=../baro.min.js node --test test/baro.test.mjs",
+    "build:min": "npx --yes esbuild baro.js --minify --format=esm --target=es2020 --banner:js=\"/*! Baro.js v1.0.0 | MIT License | https://github.com/pariad84/baro.js */\" --outfile=baro.min.js"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pariad84/baro.js.git"
+  },
+  "homepage": "https://github.com/pariad84/baro.js#readme",
   "keywords": [
     "dom",
     "vanilla-js",

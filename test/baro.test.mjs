@@ -107,7 +107,7 @@ globalThis.document = {
   createTextNode: (txt) => new FakeText(txt),
 };
 
-const { VERSION, el, abortOf, onRemove, remove, clear, list } = await import('../baro.js');
+const { VERSION, el, abortOf, onRemove, remove, clear, list } = await import(process.env.BARO_ENTRY || '../baro.js');
 
 test('VERSION is 1.0.0', () => {
   assert.equal(VERSION, '1.0.0');
