@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baro.js v1.0.0 — 노빌드 · 노프록시 · WeakMap 명령형 데모</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #e11d48;
+      --success: #059669;
+      --warning: #d97706;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 820px) {
+      .grid {
+        grid-template-columns: 1.45fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .stats {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .row-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="search"]:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .grow {
+      flex: 1 1 180px;
+      min-width: 0;
+    }
+
+    button {
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button:hover { background: var(--surface-muted); }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover { background: var(--primary-hover); }
+
+    button.ghost-danger {
+      border-color: transparent;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    button.ghost-danger:hover { background: #fff1f2; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-radius: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .search-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      min-height: 1.2em;
+    }
+
+    ul.task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    li.task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    li.task-item.done {
+      background: #f8fafc;
+    }
+
+    li.task-item.done .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-title {
+      font-size: 0.93rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .priority-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: var(--pill-bg, #e2e8f0);
+      color: var(--pill-fg, #334155);
+    }
+
+    .dom-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+    }
+
+    .log-entry {
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--surface-muted);
+      border-left: 3px solid var(--log-accent, #94a3b8);
+      word-break: break-word;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22);
+    }
+
+    .modal-timer {
+      font-size: 2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      margin: 12px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script type="module">
+    import { el, abortOf, onRemove, remove, list } from '../baro.js';
+
+    // =========================================================================
+    // Demo Application: Task Tracker + Async Search + Lifecycle Monitor
+    // =========================================================================
+
+    const PRIORITY_META = {
+      high:   { label: '높음', bg: '#ffe4e6', fg: '#be123c', order: 1 },
+      medium: { label: '보통', bg: '#fef3c7', fg: '#b45309', order: 2 },
+      low:    { label: '낮음', bg: '#dcfce7', fg: '#15803d', order: 3 },
+    };
+    const PRIORITY_CYCLE = ['high', 'medium', 'low'];
+
+    // 지연된 비동기 검색 시뮬레이터 (AbortSignal 지원)
+    function fakeAsyncSearch(items, query, signal) {
+      return new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+        const timer = setTimeout(() => {
+          const q = query.trim().toLowerCase();
+          const matched = q ? items.filter((item) => item.title.toLowerCase().includes(q)) : items;
+          resolve(matched);
+        }, 350);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }, { once: true });
+      });
+    }
+
+    function createApp() {
+      // 1. 순수 JS 클로저 상태 (No Proxy)
+      let nextTaskId = 4;
+      let domCreateSeq = 0;
+      let logSeq = 0;
+      let searchController = null;
+      let activeModal = null;
+
+      const state = {
+        tasks: [
+          { id: 1, title: 'WeakMap 단일 metaMap으로 리소스 정리하기', priority: 'high', done: false },
+          { id: 2, title: 'list 키 기반 DOM 재사용 검증하기', priority: 'medium', done: false },
+          { id: 3, title: 'AbortSignal로 비동기 검색 취소 테스트하기', priority: 'low', done: true },
+        ],
+        filter: 'all', // 'all' | 'active' | 'done'
+        sortBy: 'newest', // 'newest' | 'priority'
+        query: '',
+        matchedIds: null, // null = 검색 미적용, Set<number> = 현재 검색 결과 ID
+      };
+
+      // 2. 로그 패널 헬퍼
+      const logList = el('ul', { class: 'log-list' });
+      function pushLog(type, message) {
+        const colors = {
+          create: '#4f46e5',
+          update: '#059669',
+          remove: '#e11d48',
+          abort: '#d97706',
+        };
+        const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+        const item = el('li', {
+          class: 'log-entry',
+          style: { '--log-accent': colors[type] || '#64748b' },
+        }, `[${time}] #${++logSeq} ${message}`);
+        logList.prepend(item);
+        while (logList.children.length > 30) {
+          logList.lastElementChild.remove();
+        }
+      }
+
+      // 3. 주요 DOM 요소 생성
+      const statsEl = el('span', { class: 'stats' });
+      const searchStatusEl = el('div', { class: 'search-status' }, '모든 항목을 표시 중입니다.');
+      const taskListEl = el('ul', { class: 'task-list' });
+
+      const titleInput = el('input', {
+        type: 'text',
+        class: 'grow',
+        placeholder: '새 작업 입력 후 Enter 또는 추가 클릭...',
+        event: {
+          keydown: (e) => {
+            if (e.key === 'Enter') addTask();
+          },
+        },
+      });
+
+      const prioritySelect = el('select', { 'aria-label': '우선순위', value: 'medium' },
+        el('option', { value: 'high' }, '높음'),
+        el('option', { value: 'medium' }, '보통'),
+        el('option', { value: 'low' }, '낮음')
+      );
+
+      const searchInput = el('input', {
+        type: 'search',
+        class: 'grow',
+        placeholder: '비동기 검색 (350ms 지연 · 빠른 입력 시 이전 요청 자동 취소)',
+        event: {
+          input: (e) => {
+            state.query = e.target.value;
+            runSearchAndSync();
+          },
+        },
+      });
+
+      const filterButtons = {};
+      const filterTabs = el('div', { class: 'tabs' },
+        ...[
+          ['all', '전체'],
+          ['active', '진행 중'],
+          ['done', '완료'],
+        ].map(([value, label]) => {
+          const btn = el('button', {
+            type: 'button',
+            class: value === state.filter ? 'tab-btn active' : 'tab-btn',
+            event: {
+              click: () => {
+                state.filter = value;
+                updateFilterTabs();
+                syncVisibleTasks();
+              },
+            },
+          }, label);
+          filterButtons[value] = btn;
+          return btn;
+        })
+      );
+
+      const sortBtn = el('button', {
+        type: 'button',
+        event: {
+          click: () => {
+            state.sortBy = state.sortBy === 'newest' ? 'priority' : 'newest';
+            sortBtn.textContent = state.sortBy === 'newest' ? '정렬: 최신순' : '정렬: 우선순위순';
+            syncVisibleTasks();
+          },
+        },
+      }, '정렬: 최신순');
+
+      // 4. 행 컴포넌트 팩토리 (클로저 + { el, update })
+      function createTaskRow(initialTask) {
+        const createdDomId = ++domCreateSeq;
+        let current = initialTask;
+
+        const checkbox = el('input', {
+          type: 'checkbox',
+          checked: current.done,
+          'aria-label': '완료 토글',
+          event: {
+            change: () => {
+              current.done = checkbox.checked;
+              apply(current);
+              updateStats();
+              if (state.filter !== 'all') {
+                syncVisibleTasks();
+              }
+            },
+          },
+        });
+
+        const titleEl = el('div', { class: 'task-title' });
+        const priorityBtn = el('button', {
+          type: 'button',
+          class: 'priority-pill',
+          title: '클릭하여 우선순위 순환',
+          event: {
+            click: () => {
+              const idx = PRIORITY_CYCLE.indexOf(current.priority);
+              current.priority = PRIORITY_CYCLE[(idx + 1) % PRIORITY_CYCLE.length];
+              apply(current);
+              pushLog('update', `작업 #${current.id} 우선순위 → ${PRIORITY_META[current.priority].label} (DOM #${createdDomId} 재사용)`);
+              if (state.sortBy === 'priority') {
+                syncVisibleTasks();
+              }
+            },
+          },
+        });
+
+        const domTag = el('span', { class: 'dom-tag' }, `DOM #${createdDomId}`);
+        const removeBtn = el('button', {
+          type: 'button',
+          class: 'ghost-danger',
+          event: {
+            click: () => {
+              state.tasks = state.tasks.filter((t) => t.id !== current.id);
+              syncVisibleTasks();
+            },
+          },
+        }, '삭제');
+
+        const rowEl = el('li', { class: 'task-item' },
+          checkbox,
+          el('div', { class: 'task-main' },
+            titleEl,
+            el('div', { class: 'task-meta' }, priorityBtn, domTag)
+          ),
+          removeBtn
+        );
+
+        function apply(task) {
+          current = task;
+          checkbox.checked = task.done;
+          titleEl.textContent = task.title;
+          rowEl.className = task.done ? 'task-item done' : 'task-item';
+
+          const p = PRIORITY_META[task.priority];
+          priorityBtn.textContent = p.label;
+          priorityBtn.style.setProperty('--pill-bg', p.bg);
+          priorityBtn.style.setProperty('--pill-fg', p.fg);
+        }
+
+        apply(initialTask);
+        pushLog('create', `작업 #${initialTask.id} 생성 → DOM #${createdDomId}`);
+
+        onRemove(rowEl, () => {
+          pushLog('remove', `작업 #${current.id} (DOM #${createdDomId}) 폐기 및 리스너 해제`);
+        });
+
+        return { el: rowEl, update: apply };
+      }
+
+      // 5. 타이머 모달 (remove + abortOf + onRemove 검증용)
+      function openTimerModal() {
+        if (activeModal) return;
+        let seconds = 0;
+        const timerText = el('div', { class: 'modal-timer' }, '0초 경과');
+
+        function closeModal() {
+          if (!activeModal) return;
+          const target = activeModal;
+          activeModal = null;
+          remove(target);
+        }
+
+        const backdrop = el('div', {
+          class: 'modal-backdrop',
+          event: {
+            click: (e) => {
+              if (e.target === backdrop) closeModal();
+            },
+          },
+        },
+          el('div', { class: 'modal-box', role: 'dialog', 'aria-modal': true },
+            el('h3', { style: { margin: '0 0 6px' } }, '수명 주기(remove) 검증 모달'),
+            el('p', { style: { margin: '0', fontSize: '0.88rem', color: 'var(--text-muted)' } },
+              '이 모달은 setInterval과 window Escape 키 리스너를 가지고 있습니다. 닫으면 remove()가 타이머와 리스너를 즉시 정리합니다.'
+            ),
+            timerText,
+            el('div', { class: 'modal-actions' },
+              el('button', { type: 'button', class: 'primary', event: { click: closeModal } }, '모달 닫기 (remove)')
+            )
+          )
+        );
+
+        const intervalId = setInterval(() => {
+          seconds += 1;
+          timerText.textContent = `${seconds}초 경과`;
+        }, 1000);
+
+        // window 이벤트도 모달의 abortOf(backdrop)에 바인딩
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeModal();
+        }, { signal: abortOf(backdrop) });
+
+        onRemove(backdrop, () => {
+          clearInterval(intervalId);
+          pushLog('remove', `모달 폐기 완료 (${seconds}초 시점에 setInterval + window Escape 리스너 자동 해제)`);
+        });
+
+        activeModal = backdrop;
+        document.body.append(backdrop);
+        pushLog('create', '타이머 모달 열림 (setInterval + AbortSignal 활성)');
+      }
+
+      // 6. 명시적 상태 갱신 함수들 (비반응형)
+      function updateFilterTabs() {
+        for (const [key, btn] of Object.entries(filterButtons)) {
+          btn.className = key === state.filter ? 'tab-btn active' : 'tab-btn';
+        }
+      }
+
+      function updateStats() {
+        const total = state.tasks.length;
+        const doneCount = state.tasks.filter((t) => t.done).length;
+        statsEl.textContent = `전체 ${total}건 · 완료 ${doneCount}건`;
+      }
+
+      function getVisibleTasks() {
+        const filtered = state.tasks.filter((t) => {
+          if (state.matchedIds && !state.matchedIds.has(t.id)) return false;
+          if (state.filter === 'active') return !t.done;
+          if (state.filter === 'done') return t.done;
+          return true;
+        });
+
+        return [...filtered].sort((a, b) => {
+          if (state.sortBy === 'priority') {
+            return PRIORITY_META[a.priority].order - PRIORITY_META[b.priority].order || b.id - a.id;
+          }
+          return b.id - a.id;
+        });
+      }
+
+      function syncVisibleTasks() {
+        const visible = getVisibleTasks();
+        updateStats();
+        const q = state.query.trim();
+        if (!searchController) {
+          searchStatusEl.textContent = q
+            ? `"${q}" 검색 결과 ${visible.length}건`
+            : '모든 항목을 표시 중입니다.';
+        }
+        list(taskListEl, visible, {
+          key: 'id',
+          create: createTaskRow,
+          empty: () => el('li', { class: 'empty-state' }, '조건에 맞는 작업이 없습니다.'),
+        });
+      }
+
+      function addTask() {
+        const text = titleInput.value.trim();
+        if (!text) return;
+        state.tasks.unshift({
+          id: nextTaskId++,
+          title: text,
+          priority: prioritySelect.value,
+          done: false,
+        });
+        titleInput.value = '';
+        titleInput.focus();
+        runSearchAndSync();
+      }
+
+      // 7. 루트 조립
+      const root = el('div', { class: 'container' },
+        el('header', { class: 'hero' },
+          el('div', {},
+            el('h1', {}, 'Baro.js v1.0.0 데모'),
+            el('p', {}, '빌드·프록시·반응형 없이 5개 API(el, abortOf, onRemove, remove, list)만으로 구동되는 화면입니다.'),
+            el('div', { class: 'badges' },
+              el('span', { class: 'badge' }, 'No-Build'),
+              el('span', { class: 'badge' }, 'No-Proxy'),
+              el('span', { class: 'badge' }, 'WeakMap metaMap'),
+              el('span', { class: 'badge' }, 'AbortSignal 통합'),
+              el('span', { class: 'badge' }, '명령형 · 비반응형')
+            )
+          ),
+          el('button', {
+            type: 'button',
+            class: 'primary',
+            event: { click: openTimerModal },
+          }, '타이머 모달 열기 (remove 테스트)')
+        ),
+        el('main', { class: 'grid' },
+          el('section', { class: 'card' },
+            el('div', { class: 'card-header' },
+              el('h2', { class: 'card-title' }, '작업 목록 (list + AbortSignal)'),
+              statsEl
+            ),
+            el('div', { class: 'row-form' },
+              titleInput,
+              prioritySelect,
+              el('button', { type: 'button', class: 'primary', event: { click: addTask } }, '추가')
+            ),
+            el('div', { class: 'row-form' }, searchInput),
+            el('div', { class: 'toolbar' }, filterTabs, sortBtn),
+            searchStatusEl,
+            taskListEl
+          ),
+          el('aside', { class: 'card' },
+            el('div', { class: 'card-header' },
+              el('h2', { class: 'card-title' }, '수명 주기 & WeakMap 로그'),
+              el('button', {
+                type: 'button',
+                style: { padding: '4px 9px', fontSize: '0.78rem' },
+                event: { click: () => { logList.replaceChildren(); } },
+              }, '비우기')
+            ),
+            el('p', { style: { margin: '0 0 10px', fontSize: '0.8rem', color: 'var(--text-muted)' } },
+              'DOM 생성·재사용, 검색 요청 취소(Abort), 항목·모달 폐기(remove)가 실시간으로 기록됩니다.'
+            ),
+            logList
+          )
+        )
+      );
+
+      async function runSearchAndSync() {
+        if (searchController) {
+          searchController.abort();
+          pushLog('abort', '이전 비동기 검색 요청 자동 취소 (AbortSignal)');
+        }
+        searchController = new AbortController();
+        const combinedSignal = AbortSignal.any
+          ? AbortSignal.any([abortOf(root), searchController.signal])
+          : searchController.signal;
+
+        const q = state.query.trim();
+        searchStatusEl.textContent = q ? `"${q}" 검색 중 (350ms)...` : '전체 목록 동기화 중...';
+
+        try {
+          const matched = await fakeAsyncSearch(state.tasks, q, combinedSignal);
+          searchController = null;
+          state.matchedIds = q ? new Set(matched.map((t) => t.id)) : null;
+          syncVisibleTasks();
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+          searchStatusEl.textContent = '검색 중 오류가 발생했습니다.';
+        }
+      }
+
+      // 초기 렌더
+      syncVisibleTasks();
+      return root;
+    }
+
+    document.getElementById('app').append(createApp());
+  </script>
+</body>
+</html>

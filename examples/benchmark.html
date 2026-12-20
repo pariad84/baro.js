@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baro.js v1.0.0 — 브라우저 성능 벤치마크</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: var(--primary);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 8px;
+    }
+
+    button {
+      padding: 9px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+
+    button:hover:not(:disabled) { background: var(--muted); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    button.danger {
+      color: var(--rose);
+      border-color: #fecdd3;
+      background: #fff1f2;
+    }
+
+    button.danger:hover:not(:disabled) { background: #ffe4e6; }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      margin-top: 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 860px) {
+      .grid-2 {
+        grid-template-columns: 1.25fr 1fr;
+        align-items: start;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--muted);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: var(--muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--bar-color, var(--primary));
+      transition: width 0.25s ease;
+    }
+
+    .table-scroll {
+      max-height: 390px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    tr.selected td {
+      background: #eef2ff;
+    }
+
+    .row-del {
+      border: none;
+      background: transparent;
+      color: var(--rose);
+      padding: 3px 7px;
+      font-size: 0.78rem;
+    }
+
+    .row-del:hover { background: #ffe4e6; }
+
+    .empty-cell {
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--text-muted);
+    }
+
+    .note {
+      margin: 10px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .badge-move {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--mv-bg, #e2e8f0);
+      color: var(--mv-fg, #334155);
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script type="module">
+    import { el, onRemove, remove, list } from '../baro.js';
+
+    // =========================================================================
+    // Benchmark Harness
+    // =========================================================================
+
+    const ADJ = ['빠른', '가벼운', '명확한', '단순한', '견고한', '선명한', '깔끔한', '직관적인'];
+    const NOUN = ['엔진', '리스트', '노드', '시그널', '위젯', '테이블', '모듈', '패치'];
+
+    function createBenchmarkApp() {
+      let nextId = 1;
+      let rows = [];
+      let selectedId = null;
+      let totalCreated = 0;
+      let totalDisposed = 0;
+      let isRunning = false;
+
+      const results = [];
+
+      function buildData(count) {
+        const arr = new Array(count);
+        for (let i = 0; i < count; i++) {
+          arr[i] = {
+            id: nextId++,
+            label: `${ADJ[i % ADJ.length]} ${NOUN[(i * 3) % NOUN.length]} #${i + 1}`,
+          };
+        }
+        return arr;
+      }
+
+      // KPIs & Status
+      const statusPill = el('span', { class: 'status-pill' }, '대기 중');
+      const kpiRows = el('div', { class: 'kpi-val' }, '0');
+      const kpiCreated = el('div', { class: 'kpi-val' }, '0');
+      const kpiDisposed = el('div', { class: 'kpi-val' }, '0');
+      const kpiLastMove = el('div', { class: 'kpi-val' }, '-');
+
+      const dataTbody = el('tbody');
+      const resultTbody = el('tbody');
+
+      // Instrument insertBefore on dataTbody to count exact DOM moves
+      let insertBeforeCount = 0;
+      const nativeInsertBefore = dataTbody.insertBefore.bind(dataTbody);
+      dataTbody.insertBefore = function trackedInsertBefore(node, ref) {
+        insertBeforeCount += 1;
+        return nativeInsertBefore(node, ref);
+      };
+
+      function updateKpis(lastMoves) {
+        kpiRows.textContent = rows.length.toLocaleString();
+        kpiCreated.textContent = totalCreated.toLocaleString();
+        kpiDisposed.textContent = totalDisposed.toLocaleString();
+        if (lastMoves !== undefined) {
+          kpiLastMove.textContent = `${lastMoves.toLocaleString()}회`;
+        }
+      }
+
+      function createDataRow(initialItem) {
+        totalCreated += 1;
+        let current = initialItem;
+
+        const idCell = el('td', { class: 'num' }, String(current.id));
+        const labelCell = el('td', {}, current.label);
+        const delBtn = el('button', {
+          type: 'button',
+          class: 'row-del',
+          event: {
+            click: (e) => {
+              e.stopPropagation();
+              rows = rows.filter((r) => r.id !== current.id);
+              syncTable();
+              updateKpis();
+            },
+          },
+        }, '삭제');
+
+        const tr = el('tr', {
+          event: {
+            click: () => {
+              selectedId = selectedId === current.id ? null : current.id;
+              syncTable();
+            },
+          },
+        }, idCell, labelCell, el('td', { class: 'num' }, delBtn));
+
+        function apply(item) {
+          current = item;
+          idCell.textContent = String(item.id);
+          labelCell.textContent = item.label;
+          tr.setAttribute('class', selectedId === item.id ? 'selected' : '');
+        }
+
+        apply(initialItem);
+        onRemove(tr, () => {
+          totalDisposed += 1;
+        });
+
+        return { el: tr, update: apply };
+      }
+
+      function syncTable() {
+        list(dataTbody, rows, {
+          key: 'id',
+          create: createDataRow,
+          empty: () => el('tr', {}, el('td', { colspan: 3, class: 'empty-cell' }, '현재 테이블이 비어 있습니다. 상단 벤치마크 버튼을 눌러 측정해 보세요.')),
+        });
+      }
+
+      function waitPaint() {
+        return new Promise((resolve) => {
+          requestAnimationFrame(() => setTimeout(resolve, 0));
+        });
+      }
+
+      function renderResults() {
+        const maxPaint = Math.max(1, ...results.map((r) => r.paintMs));
+        list(resultTbody, results, {
+          key: 'runId',
+          create: (r) => {
+            const moveBg = r.moves === 0 ? '#dcfce7' : (r.moves <= 10 ? '#eef2ff' : '#fef3c7');
+            const moveFg = r.moves === 0 ? '#15803d' : (r.moves <= 10 ? '#4338ca' : '#b45309');
+            const barColor = r.paintMs > 80 ? '#d97706' : '#4f46e5';
+            const pct = Math.min(100, Math.max(3, (r.paintMs / maxPaint) * 100));
+
+            return el('tr', {},
+              el('td', {},
+                el('strong', {}, r.name),
+                el('div', { class: 'bar-wrap' },
+                  el('div', { class: 'bar-fill', style: { width: `${pct}%`, '--bar-color': barColor } })
+                )
+              ),
+              el('td', { class: 'num' }, `${r.jsMs.toFixed(2)} ms`),
+              el('td', { class: 'num' }, `${r.paintMs.toFixed(2)} ms`),
+              el('td', { class: 'num' },
+                el('span', { class: 'badge-move', style: { '--mv-bg': moveBg, '--mv-fg': moveFg } }, `${r.moves.toLocaleString()}회`)
+              ),
+              el('td', { class: 'num' }, r.disposedDelta > 0 ? `${r.disposedDelta.toLocaleString()}건` : '-')
+            );
+          },
+          empty: () => el('tr', {}, el('td', { colspan: 5, class: 'empty-cell' }, '아직 측정 기록이 없습니다.')),
+        });
+      }
+
+      let runSeq = 0;
+      async function measure(name, fn) {
+        statusPill.textContent = `측정 중: ${name}...`;
+        await waitPaint();
+
+        insertBeforeCount = 0;
+        const disposedBefore = totalDisposed;
+        const t0 = performance.now();
+        fn();
+        const jsMs = performance.now() - t0;
+
+        await waitPaint();
+        const paintMs = performance.now() - t0;
+        const disposedDelta = totalDisposed - disposedBefore;
+
+        results.unshift({
+          runId: ++runSeq,
+          name,
+          jsMs,
+          paintMs,
+          moves: insertBeforeCount,
+          disposedDelta,
+        });
+        if (results.length > 20) results.pop();
+
+        updateKpis(insertBeforeCount);
+        renderResults();
+        statusPill.textContent = `완료: ${name} (${jsMs.toFixed(1)}ms / 페인트 ${paintMs.toFixed(1)}ms)`;
+      }
+
+      const actionButtons = [];
+      function setBusy(busy) {
+        isRunning = busy;
+        for (const btn of actionButtons) btn.disabled = busy;
+      }
+
+      async function runSingle(name, fn) {
+        if (isRunning) return;
+        setBusy(true);
+        try {
+          await measure(name, fn);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      // Individual benchmark operations
+      const opCreate1k = () => { rows = buildData(1000); syncTable(); };
+      const opCreate5k = () => { rows = buildData(5000); syncTable(); };
+      const opUpdate10th = () => {
+        if (rows.length === 0) { rows = buildData(1000); syncTable(); }
+        rows = rows.map((r, i) => (i % 10 === 0 ? { ...r, label: `${r.label} !!!` } : r));
+        syncTable();
+      };
+      const opSwap = () => {
+        if (rows.length < 10) { rows = buildData(1000); syncTable(); }
+        const copy = rows.slice();
+        const lastIdx = copy.length - 2;
+        [copy[1], copy[lastIdx]] = [copy[lastIdx], copy[1]];
+        rows = copy;
+        syncTable();
+      };
+      const opPrepend = () => {
+        if (rows.length === 0) { rows = buildData(1000); syncTable(); }
+        rows = [{ id: nextId++, label: `맨 앞 추가 항목 #${nextId}` }, ...rows];
+        syncTable();
+      };
+      const opReverse = () => {
+        if (rows.length === 0) { rows = buildData(1000); syncTable(); }
+        rows = rows.slice().reverse();
+        syncTable();
+      };
+      const opDisposeAll = () => {
+        rows = [];
+        selectedId = null;
+        syncTable();
+      };
+
+      async function runAllSuite() {
+        if (isRunning) return;
+        setBusy(true);
+        try {
+          rows = [];
+          syncTable();
+          await waitPaint();
+
+          await measure('1. 1,000행 생성', opCreate1k);
+          await measure('2. 10행마다 부분 수정 (1,000행)', opUpdate10th);
+          await measure('3. 행 스왑 (2번째 ↔ 끝-2번째)', opSwap);
+          await measure('4. 맨 앞 1행 삽입 (Prepend)', opPrepend);
+          await measure('5. 역순 정렬 (Reverse 1,001행)', opReverse);
+          await measure('6. 전체 폐기 (remove 1,001행)', opDisposeAll);
+          await measure('7. 5,000행 대량 생성', opCreate5k);
+          await measure('8. 전체 폐기 (remove 5,000행)', opDisposeAll);
+          statusPill.textContent = '전체 스위트 8개 항목 측정 완료';
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      const copyBtn = el('button', {
+        type: 'button',
+        event: {
+          click: async () => {
+            const payload = JSON.stringify(results, null, 2);
+            try {
+              await navigator.clipboard.writeText(payload);
+            } catch {
+              const ta = el('textarea', { value: payload, style: { position: 'fixed', opacity: '0' } });
+              document.body.append(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+            }
+            copyBtn.textContent = 'JSON 복사됨!';
+            setTimeout(() => { copyBtn.textContent = '결과 JSON 복사'; }, 1400);
+          },
+        },
+      }, '결과 JSON 복사');
+
+      function makeActionBtn(label, cls, handler) {
+        const b = el('button', { type: 'button', class: cls, event: { click: handler } }, label);
+        actionButtons.push(b);
+        return b;
+      }
+
+      const root = el('div', { class: 'container' },
+        el('header', { class: 'hero' },
+          el('div', {},
+            el('h1', {}, 'Baro.js v1.0.0 브라우저 성능 벤치마크'),
+            el('p', {}, '순수 JS 실행 시간, 브라우저 페인트 포함 시간, 그리고 list()의 실제 insertBefore 호출 횟수를 실시간으로 측정합니다.')
+          ),
+          el('div', { class: 'hero-actions' },
+            makeActionBtn('전체 스위트 자동 실행 (8단계)', 'primary', runAllSuite),
+            copyBtn
+          )
+        ),
+
+        el('section', { class: 'kpi-row' },
+          el('div', { class: 'kpi' }, el('div', { class: 'kpi-label' }, '현재 DOM 행 수'), kpiRows),
+          el('div', { class: 'kpi' }, el('div', { class: 'kpi-label' }, '누적 생성 노드'), kpiCreated),
+          el('div', { class: 'kpi' }, el('div', { class: 'kpi-label' }, '누적 remove 정리'), kpiDisposed),
+          el('div', { class: 'kpi' }, el('div', { class: 'kpi-label' }, '직전 insertBefore 횟수'), kpiLastMove)
+        ),
+
+        el('section', { class: 'card' },
+          el('div', { class: 'card-header' },
+            el('h2', { class: 'card-title' }, '개별 시나리오 실행'),
+            statusPill
+          ),
+          el('div', { class: 'btn-grid' },
+            makeActionBtn('1,000행 생성', '', () => runSingle('1,000행 생성', opCreate1k)),
+            makeActionBtn('5,000행 생성', '', () => runSingle('5,000행 생성', opCreate5k)),
+            makeActionBtn('10행마다 부분 수정', '', () => runSingle('10행마다 부분 수정', opUpdate10th)),
+            makeActionBtn('행 스왑 (2 ↔ 끝-2)', '', () => runSingle('행 스왑 (2 ↔ 끝-2)', opSwap)),
+            makeActionBtn('맨 앞 1행 삽입 (Prepend)', '', () => runSingle('맨 앞 1행 삽입 (Prepend)', opPrepend)),
+            makeActionBtn('역순 정렬 (Reverse)', '', () => runSingle('역순 정렬 (Reverse)', opReverse)),
+            makeActionBtn('전체 폐기 (remove)', 'danger', () => runSingle('전체 폐기 (remove)', opDisposeAll))
+          ),
+          el('p', { class: 'note' },
+            '관전 포인트: "10행마다 부분 수정"은 insertBefore 0회(DOM 100% 재사용)로 끝나고, "맨 앞 1행 삽입"과 "행 스왑"에서 현행 단순 루프와 LIS의 이동 횟수 차이를 직접 확인할 수 있습니다.'
+          )
+        ),
+
+        el('div', { class: 'grid-2' },
+          el('section', { class: 'card' },
+            el('div', { class: 'card-header' },
+              el('h2', { class: 'card-title' }, '측정 결과 기록'),
+              el('button', {
+                type: 'button',
+                style: { padding: '4px 9px', fontSize: '0.78rem' },
+                event: {
+                  click: () => {
+                    results.length = 0;
+                    renderResults();
+                  },
+                },
+              }, '기록 비우기')
+            ),
+            el('div', { class: 'table-scroll' },
+              el('table', {},
+                el('thead', {},
+                  el('tr', {},
+                    el('th', {}, '시나리오'),
+                    el('th', { class: 'num' }, 'JS 시간'),
+                    el('th', { class: 'num' }, '페인트 포함'),
+                    el('th', { class: 'num' }, 'insertBefore'),
+                    el('th', { class: 'num' }, 'remove')
+                  )
+                ),
+                resultTbody
+              )
+            )
+          ),
+
+          el('section', { class: 'card' },
+            el('div', { class: 'card-header' },
+              el('h2', { class: 'card-title' }, '실제 렌더링된 DOM 테이블'),
+              el('span', { style: { fontSize: '0.78rem', color: 'var(--text-muted)' } }, '행 클릭: 선택 · 삭제 버튼 동작')
+            ),
+            el('div', { class: 'table-scroll' },
+              el('table', {},
+                el('thead', {},
+                  el('tr', {},
+                    el('th', { class: 'num', style: { width: '72px' } }, 'ID'),
+                    el('th', {}, '항목 라벨'),
+                    el('th', { class: 'num', style: { width: '64px' } }, '작업')
+                  )
+                ),
+                dataTbody
+              )
+            )
+          )
+        )
+      );
+
+      syncTable();
+      renderResults();
+      updateKpis();
+      return root;
+    }
+
+    document.getElementById('app').append(createBenchmarkApp());
+  </script>
+</body>
+</html>

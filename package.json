@@ -1,0 +1,34 @@
+{
+  "name": "baro-js",
+  "version": "1.0.0",
+  "description": "Direct DOM core in 5 functions \u2014 pure ESM, WeakMap lifecycle, zero magic.",
+  "type": "module",
+  "main": "./baro.js",
+  "types": "./baro.d.ts",
+  "exports": {
+    ".": {
+      "types": "./baro.d.ts",
+      "import": "./baro.js"
+    }
+  },
+  "files": [
+    "baro.js",
+    "baro.d.ts",
+    "SPEC.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/baro.test.mjs"
+  },
+  "keywords": [
+    "dom",
+    "vanilla-js",
+    "no-build",
+    "imperative",
+    "weakmap",
+    "dom-library",
+    "ai-friendly"
+  ],
+  "license": "MIT"
+}
