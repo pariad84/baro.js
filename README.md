@@ -70,6 +70,10 @@ baro.js-1.0.0/
     └── benchmark.html              # Browser performance benchmark
 ```
 
+## Built with Baro.js
+
+- **[mwoya (mwoya.com)](https://mwoya.com/)** — Zero-build MPA running **55 browser-local tools & mini-games** on `baro.js v1.0.0`, including [Web AirDrop (WebRTC P2P file transfer)](https://mwoya.com/tools/p2p-airdrop/), [3D P2P Voxel World](https://mwoya.com/tools/p2p-voxel/), [On-Device AI Face Mosaic](https://mwoya.com/tools/ai-face-mosaic/), and [Local PDF Compressor](https://mwoya.com/tools/pdf-compress/).
+
 ## Run Tests
 
 Requires Node.js 18+ (zero external dependencies):
